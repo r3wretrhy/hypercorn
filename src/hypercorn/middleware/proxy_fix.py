@@ -33,12 +33,17 @@ class ProxyFixMiddleware:
                 is not None
             ):
                 for part in value.split(";"):
-                    if part.startswith("for="):
-                        client = part[4:].strip()
-                    elif part.startswith("host="):
-                        host = part[5:].strip()
-                    elif part.startswith("proto="):
-                        scheme = part[6:].strip()
+                    key, sep, param_value = part.strip().partition("=")
+                    if not sep:
+                        continue
+                    key = key.strip().lower()
+                    param_value = _unquote_forwarded_value(param_value.strip())
+                    if key == "for":
+                        client = param_value
+                    elif key == "host":
+                        host = param_value
+                    elif key == "proto":
+                        scheme = param_value
 
             else:
                 client = _get_trusted_value(b"x-forwarded-for", headers, self.trusted_hops)
@@ -61,6 +66,24 @@ class ProxyFixMiddleware:
                 scope["headers"] = headers
 
         await self.app(scope, receive, send)
+
+
+def _unquote_forwarded_value(value: str) -> str:
+    if len(value) >= 2 and value[0] == '"' and value[-1] == '"':
+        chars: list[str] = []
+        escaped = False
+        for char in value[1:-1]:
+            if escaped:
+                chars.append(char)
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            else:
+                chars.append(char)
+        if escaped:
+            chars.append("\\")
+        return "".join(chars)
+    return value
 
 
 def _get_trusted_value(
