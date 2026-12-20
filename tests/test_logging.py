@@ -113,3 +113,13 @@ def test_access_log_environ_atoms(http_scope: HTTPScope, response: ResponseSumma
 def test_nonstandard_status_code(http_scope: HTTPScope) -> None:
     atoms = AccessLogAtoms(http_scope, {"status": 441, "headers": []}, 0)
     assert atoms["st"] == "<???441???>"
+
+
+def test_access_log_non_utf8_query_string(
+    http_scope: HTTPScope, response: ResponseSummary
+) -> None:
+    scope = dict(http_scope, query_string=b"name=Jos\xe9")
+    atoms = AccessLogAtoms(scope, response, 0)  # type: ignore[arg-type]
+    assert atoms["q"] == "name=Jos\xe9"
+    assert atoms["Uq"] == "/?name=Jos\xe9"
+    assert atoms["R"] == "GET /?name=Jos\xe9 2"
