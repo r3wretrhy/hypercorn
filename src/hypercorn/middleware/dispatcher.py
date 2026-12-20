@@ -21,8 +21,11 @@ class _DispatcherMiddleware:
             for path, app in self.mounts.items():
                 if scope["path"].startswith(path):
                     local_scope = scope.copy()
-                    local_scope["root_path"] += path
+                    local_scope["root_path"] = scope.get("root_path", "") + path
                     return await app(local_scope, receive, send)
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close"})
+                return
             await send(
                 {
                     "type": "http.response.start",
