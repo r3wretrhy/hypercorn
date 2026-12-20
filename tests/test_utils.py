@@ -63,9 +63,16 @@ def test_build_and_validate_headers_validate() -> None:
         build_and_validate_headers([("string", "string")])  # type: ignore
 
 
-def test_build_and_validate_headers_pseudo() -> None:
+@pytest.mark.parametrize("name", [b":authority", b" :authority", b"\t:status"])
+def test_build_and_validate_headers_pseudo(name: bytes) -> None:
     with pytest.raises(ValueError):
-        build_and_validate_headers([(b":authority", b"quart")])
+        build_and_validate_headers([(name, b"quart")])
+
+
+@pytest.mark.parametrize("name", [b"", b"   "])
+def test_build_and_validate_headers_empty_name(name: bytes) -> None:
+    with pytest.raises(ValueError):
+        build_and_validate_headers([(name, b"value")])
 
 
 def test_filter_pseudo_headers() -> None:
