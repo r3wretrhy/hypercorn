@@ -63,5 +63,7 @@ class HTTPToHTTPSRedirectMiddleware:
         if host is None:
             raise ValueError("Host to redirect to cannot be determined")
 
-        path = scope.get("root_path", "") + scope["raw_path"].decode()
+        raw_path = scope.get("raw_path")
+        request_path = raw_path.decode() if raw_path is not None else scope["path"]
+        path = scope.get("root_path", "") + request_path
         return urlunsplit((scheme, host, path, scope["query_string"].decode(), ""))

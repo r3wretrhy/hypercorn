@@ -169,3 +169,26 @@ def test_http_to_https_redirect_new_url_header() -> None:
         },
     )
     assert new_url == "https://localhost/"
+
+
+@pytest.mark.parametrize("raw_path_present", [True, False])
+def test_http_to_https_redirect_new_url_without_raw_path(raw_path_present: bool) -> None:
+    app = HTTPToHTTPSRedirectMiddleware(empty_framework, "localhost")
+    scope: dict = {
+        "http_version": "1.1",
+        "asgi": {},
+        "method": "GET",
+        "headers": [],
+        "path": "/abc",
+        "root_path": "/sub",
+        "query_string": b"a=b",
+        "scheme": "http",
+        "type": "http",
+        "client": None,
+        "server": None,
+        "extensions": {},
+        "state": ConnectionState({}),
+    }
+    if raw_path_present:
+        scope["raw_path"] = None
+    assert app._new_url("https", scope) == "https://localhost/sub/abc?a=b"  # type: ignore[arg-type]
