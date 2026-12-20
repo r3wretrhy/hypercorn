@@ -57,9 +57,13 @@ def build_and_validate_headers(headers: Iterable[tuple[bytes, bytes]]) -> list[t
     # Validates that the header name and value are bytes
     validated_headers: list[tuple[bytes, bytes]] = []
     for name, value in headers:
+        name = bytes(name).strip()
+        value = bytes(value).strip()
+        if not name:
+            raise ValueError("Header name cannot be empty")
         if name[0] == b":"[0]:
             raise ValueError("Pseudo headers are not valid")
-        validated_headers.append((bytes(name).strip(), bytes(value).strip()))
+        validated_headers.append((name, value))
     return validated_headers
 
 
